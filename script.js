@@ -310,6 +310,7 @@
                 img.className = "w-full h-full object-cover group-hover:scale-105 transition-transform duration-500";
                 img.addEventListener("error", () => {
                     card.remove();
+                    updateAlbumViewport();
                     console.error(`[Thiệp cưới] Không tải được ảnh album: ${src}. Kiểm tra đường dẫn và chữ hoa/chữ thường.`);
                 }, { once: true });
 
@@ -318,7 +319,29 @@
                 card.append(img, shade);
                 grid.appendChild(card);
             });
+
+            updateAlbumViewport();
         }
+
+        // Giới hạn khung album ở 3 hàng (3x3 máy tính / 2x3 điện thoại); ảnh thừa cuộn riêng trong khung.
+        const ALBUM_VISIBLE_ROWS = 3;
+        function updateAlbumViewport() {
+            const grid = document.getElementById("album-grid");
+            const hint = document.getElementById("album-scroll-hint");
+            if (!grid) return;
+            const cards = Array.from(grid.children).filter(el => el.tagName === "BUTTON");
+            const cols = getComputedStyle(grid).gridTemplateColumns.split(" ").filter(Boolean).length || 1;
+            const limit = cols * ALBUM_VISIBLE_ROWS;
+            if (cards.length <= limit) {
+                grid.style.maxHeight = "";
+                if (hint) hint.classList.add("hidden");
+                return;
+            }
+            const lastVisible = cards[limit - 1];
+            grid.style.maxHeight = (lastVisible.offsetTop + lastVisible.offsetHeight) + "px";
+            if (hint) hint.classList.remove("hidden");
+        }
+        window.addEventListener("resize", updateAlbumViewport);
 
         function openLightbox(src) {
             const image = document.getElementById("lightbox-img");

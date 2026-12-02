@@ -36,25 +36,6 @@
         }
     </script>
     <link rel="stylesheet" href="style.css">
-    <style>
-        /* Các mảng nền xen kẽ giúp nhận diện từng khu vực rõ hơn nhưng vẫn cùng tông cưới. */
-        #invitation-section, #family-map-section, #guestbook-section {
-            background: #F4ECE6;
-            box-shadow: 0 0 0 100vmax #F4ECE6;
-            clip-path: inset(0 -100vmax);
-        }
-        #countdown-section, #album-section, #gift-section {
-            background: #F8F3EA;
-            box-shadow: 0 0 0 100vmax #F8F3EA;
-            clip-path: inset(0 -100vmax);
-        }
-        #events-section {
-            background: #F1E8E1;
-            box-shadow: 0 0 0 100vmax #F1E8E1;
-            clip-path: inset(0 -100vmax);
-        }
-        #album-grid img { display: block; }
-    </style>
 
 </head>
 <body class="antialiased selection:bg-champagne/25 selection:text-terracotta">
@@ -450,6 +431,7 @@
         </div>
 
         <div id="album-grid" class="grid grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6"></div>
+        <p id="album-scroll-hint" class="hidden text-center text-xs text-muted mt-4">Cuộn xuống trong khung ảnh để xem thêm ↓</p>
     </section>
 
         <!-- ===================================================================== -->

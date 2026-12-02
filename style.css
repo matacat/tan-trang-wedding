@@ -81,3 +81,38 @@ body {
             background: #C5A059;
             border-radius: 999px;
         }
+
+/* ===== Chuyển từ <style> trong index.html ===== */
+/* Các mảng nền xen kẽ giúp nhận diện từng khu vực rõ hơn nhưng vẫn cùng tông cưới. */
+#invitation-section, #family-map-section, #guestbook-section {
+    background: #F4ECE6;
+    box-shadow: 0 0 0 100vmax #F4ECE6;
+    clip-path: inset(0 -100vmax);
+}
+#countdown-section, #album-section, #gift-section {
+    background: #F8F3EA;
+    box-shadow: 0 0 0 100vmax #F8F3EA;
+    clip-path: inset(0 -100vmax);
+}
+#events-section {
+    background: #F1E8E1;
+    box-shadow: 0 0 0 100vmax #F1E8E1;
+    clip-path: inset(0 -100vmax);
+}
+#album-grid img { display: block; }
+
+/* Album: hiển thị tối đa 3 hàng (3x3 trên máy tính, 2x3 trên điện thoại).
+   Ảnh thừa nằm trong vùng cuộn riêng; chiều cao được script.js tính theo hàng thứ 3. */
+#album-grid {
+    position: relative;
+    overflow-y: auto;
+    overflow-x: hidden;
+    scrollbar-gutter: stable;
+    padding-right: 6px;
+    scrollbar-width: thin;
+    scrollbar-color: #C9A27A transparent;
+    overscroll-behavior: contain;
+}
+#album-grid::-webkit-scrollbar { width: 6px; }
+#album-grid::-webkit-scrollbar-thumb { background: #C9A27A; border-radius: 9999px; }
+#album-grid::-webkit-scrollbar-track { background: transparent; }
