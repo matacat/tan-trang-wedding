@@ -391,9 +391,8 @@
             if (!value) return "Vừa gửi";
             const date = value.toDate ? value.toDate() : new Date(value);
             if (Number.isNaN(date.getTime())) return "Vừa gửi";
-            return date.toLocaleString("vi-VN", {
-                day: "2-digit", month: "2-digit", year: "numeric",
-                hour: "2-digit", minute: "2-digit"
+            return date.toLocaleDateString("vi-VN", {
+                day: "2-digit", month: "2-digit", year: "numeric"
             });
         }
 
