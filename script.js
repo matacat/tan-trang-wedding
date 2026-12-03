@@ -250,88 +250,109 @@
         // Khi thêm ảnh: chép file vào assets/ rồi thêm đường dẫn vào mảng album trong config.js.
         // Tự tìm album theo tên assets/1.jpg, assets/2.jpg... để sau này
         // chỉ cần chép ảnh mới vào assets mà không phải sửa config.js.
-        async function getAlbumImageList() {
-            const configured = Array.isArray(state.album)
+        function getConfiguredAlbumImages() {
+            const list = Array.isArray(state.album)
                 ? state.album.filter(src => typeof src === "string" && src.trim()).map(src => src.trim())
                 : [];
-            const numbered = [];
-            let foundAny = false;
-            let missingStreak = 0;
-
-            // Dò số thứ tự liên tục; dừng sau 5 số trống liên tiếp để tránh request vô hạn.
-            for (let number = 1; number <= 100; number++) {
-                const src = `assets/${number}.jpg`;
-                const exists = await new Promise(resolve => {
-                    const probe = new Image();
-                    probe.onload = () => resolve(true);
-                    probe.onerror = () => resolve(false);
-                    probe.src = `${src}?album_check=1`;
-                });
-                if (exists) {
-                    numbered.push(src);
-                    foundAny = true;
-                    missingStreak = 0;
-                } else if (foundAny) {
-                    missingStreak++;
-                    if (missingStreak >= 5) break;
-                }
-            }
-
-            // Ảnh đặt tên số được ưu tiên; vẫn hỗ trợ đường dẫn tùy chỉnh trong config.
-            const combined = [...numbered, ...configured];
-            return [...new Set(combined)];
+            return [...new Set(list)];
         }
 
+        // Kiểm tra file có tồn tại bằng HEAD (chỉ lấy header, KHÔNG tải cả ảnh) nên rất nhẹ.
+        async function albumFileExists(src) {
+            try {
+                const res = await fetch(src, { method: "HEAD", cache: "no-cache" });
+                return res.ok;
+            } catch (err) {
+                return false;
+            }
+        }
+
+        let albumCount = 0;
+        function addAlbumCard(grid, src) {
+            albumCount++;
+            const index = albumCount;
+            const card = document.createElement("button");
+            card.type = "button";
+            card.className = "group relative aspect-[4/5] rounded-2xl overflow-hidden bg-champagne/10 animate-pulse border border-champagne/25 shadow-sm focus:outline-none focus:ring-2 focus:ring-champagne";
+            card.setAttribute("aria-label", `Mở ảnh cưới ${index}`);
+            card.addEventListener("click", () => openLightbox(src));
+
+            const img = document.createElement("img");
+            img.alt = `Ảnh cưới ${index}`;
+            img.decoding = "async";
+            // 6 ảnh đầu tải ngay, các ảnh còn lại tải lười (khi cuộn tới).
+            img.loading = index <= 6 ? "eager" : "lazy";
+            if (index <= 3) img.fetchPriority = "high";
+            img.className = "w-full h-full object-cover opacity-0 transition-[opacity,transform] duration-500 group-hover:scale-105";
+            // Chỉ hiện ảnh khi đã tải và giải mã XONG, tránh cảnh ảnh hiện dần từng phần từ trên xuống khi mạng chậm.
+            img.addEventListener("load", () => {
+                const reveal = () => {
+                    card.classList.remove("animate-pulse", "bg-champagne/10");
+                    img.classList.remove("opacity-0");
+                };
+                (img.decode ? img.decode() : Promise.resolve()).catch(() => {}).then(reveal);
+            }, { once: true });
+            img.addEventListener("error", () => {
+                card.remove();
+                updateAlbumViewport();
+                console.error(`[Thiệp cưới] Không tải được ảnh album: ${src}. Kiểm tra đường dẫn và chữ hoa/chữ thường.`);
+            }, { once: true });
+            img.src = src;
+
+            const shade = document.createElement("span");
+            shade.className = "absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors pointer-events-none";
+            card.append(img, shade);
+            grid.appendChild(card);
+        }
+
+        // Hiện ngay các ảnh trong config.js, sau đó dò thêm assets/N.jpg ở nền (không chặn việc hiển thị).
         async function renderAlbumGrid() {
             const grid = document.getElementById("album-grid");
             if (!grid) return;
             grid.replaceChildren();
-            grid.innerHTML = '<p class="col-span-full text-sm text-muted text-center py-6">Đang tải album ảnh...</p>';
+            albumCount = 0;
 
-            const albumImages = await getAlbumImageList();
-            grid.replaceChildren();
-            if (!albumImages.length) {
-                grid.innerHTML = '<p class="col-span-full text-sm text-muted text-center py-6">Chưa tìm thấy ảnh. Hãy đặt ảnh dạng assets/1.jpg, assets/2.jpg... trong thư mục assets.</p>';
-                return;
+            const shown = new Set();
+            getConfiguredAlbumImages().forEach(src => {
+                shown.add(src);
+                addAlbumCard(grid, src);
+            });
+            updateAlbumViewport();
+
+            // Dò ảnh mới theo tên số, bắt đầu từ số lớn nhất đã có trong config; dừng sau 3 số trống liên tiếp.
+            const usedNumbers = [...shown].map(src => Number((src.match(/assets\/(\d+)\.jpg$/i) || [])[1])).filter(Boolean);
+            let number = (usedNumbers.length ? Math.max(...usedNumbers) : 0) + 1;
+            let missingStreak = 0;
+            while (number <= 100 && missingStreak < 3) {
+                const src = `assets/${number}.jpg`;
+                if (!shown.has(src)) {
+                    if (await albumFileExists(src)) {
+                        shown.add(src);
+                        addAlbumCard(grid, src);
+                        updateAlbumViewport();
+                        missingStreak = 0;
+                    } else {
+                        missingStreak++;
+                    }
+                }
+                number++;
             }
 
-            albumImages.forEach((src, index) => {
-                const card = document.createElement("button");
-                card.type = "button";
-                card.className = "group relative aspect-[4/5] rounded-2xl overflow-hidden bg-ivory border border-champagne/25 shadow-sm focus:outline-none focus:ring-2 focus:ring-champagne";
-                card.setAttribute("aria-label", `Mở ảnh cưới ${index + 1}`);
-                card.addEventListener("click", () => openLightbox(src));
-
-                const img = document.createElement("img");
-                img.src = src;
-                img.alt = `Ảnh cưới ${index + 1}`;
-                img.loading = "lazy";
-                img.decoding = "async";
-                img.className = "w-full h-full object-cover group-hover:scale-105 transition-transform duration-500";
-                img.addEventListener("error", () => {
-                    card.remove();
-                    updateAlbumViewport();
-                    console.error(`[Thiệp cưới] Không tải được ảnh album: ${src}. Kiểm tra đường dẫn và chữ hoa/chữ thường.`);
-                }, { once: true });
-
-                const shade = document.createElement("span");
-                shade.className = "absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors pointer-events-none";
-                card.append(img, shade);
-                grid.appendChild(card);
-            });
-
-            updateAlbumViewport();
+            if (!albumCount) {
+                grid.innerHTML = '<p class="col-span-full text-sm text-muted text-center py-6">Chưa tìm thấy ảnh. Hãy đặt ảnh dạng assets/1.jpg, assets/2.jpg... trong thư mục assets.</p>';
+            }
         }
 
         // Giới hạn khung album ở 3 hàng (3x3 máy tính / 2x3 điện thoại); ảnh thừa cuộn riêng trong khung.
-        const ALBUM_VISIBLE_ROWS = 3;
+        // Máy tính (3 cột) hiện 3 hàng = 3x3; điện thoại (2 cột) hiện 2 hàng = 2x2.
+        function getAlbumVisibleRows(cols) { return cols >= 3 ? 3 : 2; }
         function updateAlbumViewport() {
             const grid = document.getElementById("album-grid");
             const hint = document.getElementById("album-scroll-hint");
             if (!grid) return;
             const cards = Array.from(grid.children).filter(el => el.tagName === "BUTTON");
             const cols = getComputedStyle(grid).gridTemplateColumns.split(" ").filter(Boolean).length || 1;
-            const limit = cols * ALBUM_VISIBLE_ROWS;
+            const limit = cols * getAlbumVisibleRows(cols);
             if (cards.length <= limit) {
                 grid.style.maxHeight = "";
                 if (hint) hint.classList.add("hidden");
@@ -348,9 +369,19 @@
             const modal = document.getElementById("lightbox-modal");
             if (!image || !modal) return;
 
+            const loading = document.getElementById("lightbox-loading");
+            const showImage = () => {
+                if (loading) loading.classList.add("hidden");
+                image.style.opacity = "1";
+            };
+            image.style.opacity = "0";
+            if (loading) loading.classList.remove("hidden");
             image.onerror = () => {
                 console.error("[Thiệp cưới] Không tải được ảnh phóng to:", src);
                 closeLightbox();
+            };
+            image.onload = () => {
+                (image.decode ? image.decode() : Promise.resolve()).catch(() => {}).then(showImage);
             };
             image.src = src;
             modal.classList.remove("hidden");

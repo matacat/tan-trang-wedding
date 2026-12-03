@@ -584,7 +584,8 @@
         <button type="button" onclick="closeLightbox()" class="absolute top-5 right-5 w-10 h-10 rounded-full bg-white/15 text-white hover:bg-white/30 font-bold">
             ✕
         </button>
-        <img id="lightbox-img" src="" alt="Ảnh cưới phóng to" onclick="event.stopPropagation()" class="max-h-[88vh] max-w-[92vw] rounded-2xl object-contain shadow-2xl">
+        <span id="lightbox-loading" class="hidden absolute text-white/80 text-sm pointer-events-none">Đang tải ảnh...</span>
+        <img id="lightbox-img" src="" alt="Ảnh cưới phóng to" onclick="event.stopPropagation()" class="max-h-[88vh] max-w-[92vw] rounded-2xl object-contain shadow-2xl transition-opacity duration-300">
     </div>
 
     <!-- ===================================================================== -->
