@@ -292,12 +292,21 @@
                 };
                 (img.decode ? img.decode() : Promise.resolve()).catch(() => {}).then(reveal);
             }, { once: true });
+            // Lưới album dùng ảnh nhỏ trong assets/thumbs/ (cùng tên file); bấm vào mới mở ảnh gốc chất lượng cao.
+            // Nếu chưa có ảnh nhỏ thì tự dùng ảnh gốc.
+            const thumbSrc = src.replace(/^assets\//, "assets/thumbs/");
+            let triedOriginal = thumbSrc === src;
             img.addEventListener("error", () => {
+                if (!triedOriginal) {
+                    triedOriginal = true;
+                    img.src = src;
+                    return;
+                }
                 card.remove();
                 updateAlbumViewport();
                 console.error(`[Thiệp cưới] Không tải được ảnh album: ${src}. Kiểm tra đường dẫn và chữ hoa/chữ thường.`);
-            }, { once: true });
-            img.src = src;
+            });
+            img.src = thumbSrc;
 
             const shade = document.createElement("span");
             shade.className = "absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors pointer-events-none";
